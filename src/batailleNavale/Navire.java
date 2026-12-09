@@ -1,36 +1,34 @@
 package batailleNavale;
 
+import java.util.Arrays;
+
 public class Navire {
 
-    private Coordonnee debut;
-    private Coordonnee fin;
-    private Coordonnee[] partiesTouchees;
+    private final Coordonnee debut;
+    private final Coordonnee fin;
+    private final Coordonnee[] partiesTouchees;
     private int nbTouchees;
 
-    // Constructeur
     public Navire(Coordonnee debut, int longueur, boolean estVertical) {
-        if (longueur < 1 || longueur > 25)
-            throw new IllegalArgumentException("La longueur doit être comprise entre 1 et 25");
-
-        // Vérification débordement de la grille
-        if ((estVertical && (debut.getLigne() + longueur - 1 > 24)) || 
-            (!estVertical && (debut.getColonne() + longueur - 1 > 24))) {
-            throw new IllegalArgumentException("Le navire sort de la taille max de la grille");
+        if (debut == null) {
+            throw new IllegalArgumentException("La coordonnÃ©e de dÃ©part ne peut pas Ãªtre nulle.");
+        }
+        if (longueur < 1 || longueur > 26) {
+            throw new IllegalArgumentException("La longueur doit Ãªtre comprise entre 1 et 26.");
         }
 
-        this.debut = debut;
-        this.nbTouchees = 0;
+        int derniereLigne = debut.getLigne() + (estVertical ? longueur - 1 : 0);
+        int derniereColonne = debut.getColonne() + (estVertical ? 0 : longueur - 1);
+        if (derniereLigne > 25 || derniereColonne > 25) {
+            throw new IllegalArgumentException("Le navire dÃ©passe les limites maximales des coordonnÃ©es.");
+        }
+
+        this.debut = new Coordonnee(debut.getLigne(), debut.getColonne());
+        this.fin = new Coordonnee(derniereLigne, derniereColonne);
         this.partiesTouchees = new Coordonnee[longueur];
-
-        // Calcul de la coordonnée de fin
-        if (estVertical) {
-            this.fin = new Coordonnee(debut.getLigne() + longueur - 1, debut.getColonne());
-        } else {
-            this.fin = new Coordonnee(debut.getLigne(), debut.getColonne() + longueur - 1);
-        }
+        this.nbTouchees = 0;
     }
 
-    // Accesseurs
     public Coordonnee getDebut() {
         return debut;
     }
@@ -39,49 +37,48 @@ public class Navire {
         return fin;
     }
 
+    /** Retourne une copie pour empÃªcher la modification de l'Ã©tat interne du navire. */
     public Coordonnee[] getPartiesTouchees() {
-        return partiesTouchees;
+        return Arrays.copyOf(partiesTouchees, nbTouchees);
     }
 
-    // Vérifie si le navire est vertical
     private boolean estVertical() {
         return debut.getColonne() == fin.getColonne();
     }
 
     @Override
     public String toString() {
-        String axe = estVertical() ? "vertical" : "horizontal";
-        int longueur = estVertical() ? (fin.getLigne() - debut.getLigne() + 1)
-                                     : (fin.getColonne() - debut.getColonne() + 1);
-        return "Navire(" + debut + ", " + longueur + ", " + axe + ")";
+        int longueur = estVertical()
+            ? fin.getLigne() - debut.getLigne() + 1
+            : fin.getColonne() - debut.getColonne() + 1;
+        return "Navire(" + debut + ", " + longueur + ", " + (estVertical() ? "vertical" : "horizontal") + ")";
     }
 
-    // Vérifie si une coordonnée appartient au navire
     public boolean contient(Coordonnee c) {
-        return c.getLigne() >= debut.getLigne() && c.getLigne() <= fin.getLigne() &&
-               c.getColonne() >= debut.getColonne() && c.getColonne() <= fin.getColonne();
+        return c != null
+            && c.getLigne() >= debut.getLigne() && c.getLigne() <= fin.getLigne()
+            && c.getColonne() >= debut.getColonne() && c.getColonne() <= fin.getColonne();
     }
 
-    // Vérifie si le navire chevauche un autre
-    public boolean chevauche(Navire n) {
-        return n.getFin().getLigne() >= this.getDebut().getLigne() &&
-               this.getFin().getLigne() >= n.getDebut().getLigne() &&
-               n.getFin().getColonne() >= this.getDebut().getColonne() &&
-               this.getFin().getColonne() >= n.getDebut().getColonne();
+    public boolean chevauche(Navire autre) {
+        if (autre == null) return false;
+        return autre.fin.getLigne() >= debut.getLigne()
+            && fin.getLigne() >= autre.debut.getLigne()
+            && autre.fin.getColonne() >= debut.getColonne()
+            && fin.getColonne() >= autre.debut.getColonne();
     }
 
-    // Vérifie si le navire touche (adjacent horizontal/vertical) un autre
-    public boolean touche(Navire n) {
-        if (this.chevauche(n)) return true; // si chevauchement, renvoie vrai
+    /** Deux navires ne peuvent ni se chevaucher ni Ãªtre adjacents orthogonalement. */
+    public boolean touche(Navire autre) {
+        if (autre == null) return false;
+        if (chevauche(autre)) return true;
 
-        // Vérifie si une case de this est voisine d'une case de n
-        for (int iThisL = debut.getLigne(); iThisL <= fin.getLigne(); iThisL++) {
-            for (int jThisC = debut.getColonne(); jThisC <= fin.getColonne(); jThisC++) {
-                Coordonnee cThis = new Coordonnee(iThisL, jThisC);
-                for (int iN = n.debut.getLigne(); iN <= n.fin.getLigne(); iN++) {
-                    for (int jN = n.debut.getColonne(); jN <= n.fin.getColonne(); jN++) {
-                        Coordonnee cN = new Coordonnee(iN, jN);
-                        if (cThis.voisine(cN)) return true;
+        for (int ligne = debut.getLigne(); ligne <= fin.getLigne(); ligne++) {
+            for (int colonne = debut.getColonne(); colonne <= fin.getColonne(); colonne++) {
+                Coordonnee actuelle = new Coordonnee(ligne, colonne);
+                for (int autreLigne = autre.debut.getLigne(); autreLigne <= autre.fin.getLigne(); autreLigne++) {
+                    for (int autreColonne = autre.debut.getColonne(); autreColonne <= autre.fin.getColonne(); autreColonne++) {
+                        if (actuelle.voisine(new Coordonnee(autreLigne, autreColonne))) return true;
                     }
                 }
             }
@@ -89,32 +86,26 @@ public class Navire {
         return false;
     }
 
-    // Reçoit un tir sur une coordonnée
     public boolean recoitTir(Coordonnee c) {
-        if (this.contient(c)) {
-            if (!this.estTouche(c)) {
-                partiesTouchees[nbTouchees] = c;
-                nbTouchees++;
-            }
-            return true;
+        if (!contient(c)) return false;
+        if (!estTouche(c)) {
+            partiesTouchees[nbTouchees++] = c;
         }
-        return false;
+        return true;
     }
 
-    // Vérifie si le navire a été touché à une coordonnée
     public boolean estTouche(Coordonnee c) {
+        if (c == null) return false;
         for (int i = 0; i < nbTouchees; i++) {
             if (partiesTouchees[i].equals(c)) return true;
         }
         return false;
     }
 
-    // Vérifie si le navire a été touché au moins une fois
     public boolean estTouche() {
         return nbTouchees > 0;
     }
 
-    // Vérifie si le navire est coulé
     public boolean estCoule() {
         return nbTouchees == partiesTouchees.length;
     }

@@ -42,6 +42,7 @@ public class GrilleGraphique extends JPanel implements ActionListener {
     private static final int TAILLE_CASE = 40;
 
     private final JButtonCoordonnee[][] cases;
+    private final boolean[][] casesSelectionnees;
     private final int taille;
     private Coordonnee coordonneeSelectionnee;
     private final Map<String, ImageIcon> icones = new HashMap<>();
@@ -52,6 +53,7 @@ public class GrilleGraphique extends JPanel implements ActionListener {
         }
         this.taille = taille;
         this.cases = new JButtonCoordonnee[taille][taille];
+        this.casesSelectionnees = new boolean[taille][taille];
         setLayout(new GridLayout(taille + 1, taille + 1));
 
         add(new JLabel());
@@ -191,8 +193,10 @@ public class GrilleGraphique extends JPanel implements ActionListener {
 
     public void setClicActive(boolean active) {
         appliquer(() -> {
-            for (JButtonCoordonnee[] ligne : cases) {
-                for (JButtonCoordonnee bouton : ligne) bouton.setEnabled(active);
+            for (int ligne = 0; ligne < taille; ligne++) {
+                for (int colonne = 0; colonne < taille; colonne++) {
+                    cases[ligne][colonne].setEnabled(active && !casesSelectionnees[ligne][colonne]);
+                }
             }
         });
     }
@@ -204,6 +208,7 @@ public class GrilleGraphique extends JPanel implements ActionListener {
         synchronized (this) {
             if (coordonneeSelectionnee != null || !bouton.isEnabled()) return;
             coordonneeSelectionnee = bouton.getCoordonnee();
+            casesSelectionnees[coordonneeSelectionnee.getLigne()][coordonneeSelectionnee.getColonne()] = true;
             setClicActive(false);
             notifyAll();
         }

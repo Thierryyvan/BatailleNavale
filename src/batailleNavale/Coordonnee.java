@@ -1,6 +1,6 @@
 package batailleNavale;
 
-public final class Coordonnee implements Comparable<Coordonnee> {
+public class Coordonnee implements Comparable<Coordonnee> {
 
     private final int ligne;
     private final int colonne;

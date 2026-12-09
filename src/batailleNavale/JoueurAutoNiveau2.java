@@ -1,110 +1,166 @@
 package batailleNavale;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
 public class JoueurAutoNiveau2 extends JoueurAuto {
-	boolean[][] casesPossibles; // une matrice qui indique les cases touchables (dont la valeur est true)
-	protected GrilleNavale grille;
-	private boolean regarderVoisine = false;
-	private Coordonnee derniereCaseTouchee;
+    private final boolean[][] casesPossibles;
+    protected final GrilleNavale grille;
+    private final List<Coordonnee> touchesEnCours;
+    private final Random random;
 
-	public JoueurAutoNiveau2(GrilleNavale g, String nom) {
-		super(g, nom);
-		this.grille=g;
-		casesPossibles = new boolean[g.getTaille()][g.getTaille()];
-		for (int i = 0; i < casesPossibles.length; i++)
-			for (int j = 0; j < casesPossibles.length; j++)
-				casesPossibles[i][j] = true;
-	}
+    public JoueurAutoNiveau2(GrilleNavale g, String nom) {
+        super(g, nom);
+        this.grille = g;
+        this.casesPossibles = new boolean[g.getTaille()][g.getTaille()];
+        this.touchesEnCours = new ArrayList<>();
+        this.random = new Random();
 
-	public JoueurAutoNiveau2(GrilleNavale g) {
-		this(g,"NomJoueur");
-	}
+        for (int ligne = 0; ligne < casesPossibles.length; ligne++) {
+            for (int colonne = 0; colonne < casesPossibles.length; colonne++) {
+                casesPossibles[ligne][colonne] = true;
+            }
+        }
+    }
 
-	@Override
-	public Coordonnee choixAttaque() {
-		int Ligne = 0, Colonne = 0;
+    public JoueurAutoNiveau2(GrilleNavale g) {
+        this(g, "NomJoueur");
+    }
 
-		// Si il n'y a pas de coordonne voisine a attaquer
-		if (regarderVoisine) {
-			Ligne = derniereCaseTouchee.getLigne();
-			Colonne = derniereCaseTouchee.getColonne();
+    @Override
+    public Coordonnee choixAttaque() {
+        List<Coordonnee> candidates = new ArrayList<>();
 
-			if (Ligne+1 < casesPossibles.length && casesPossibles[Ligne+1][Colonne])
-				Ligne += 1;
-			else if (Ligne-1 >= 0 && casesPossibles[Ligne-1][Colonne])
-				Ligne -= 1;
-			else if (Colonne+1 < casesPossibles.length && casesPossibles[Ligne][Colonne+1])
-				Colonne += 1;
-			else if (Colonne-1 >= 0 && casesPossibles[Ligne][Colonne-1])
-				Colonne -= 1;
-			else
-				regarderVoisine = false;
-		}
+        // Priorité aux cases voisines des navires déjà touchés mais pas encore coulés.
+        for (Coordonnee touche : touchesEnCours) {
+            ajouterSiDisponible(candidates, touche.getLigne() - 1, touche.getColonne());
+            ajouterSiDisponible(candidates, touche.getLigne() + 1, touche.getColonne());
+            ajouterSiDisponible(candidates, touche.getLigne(), touche.getColonne() - 1);
+            ajouterSiDisponible(candidates, touche.getLigne(), touche.getColonne() + 1);
+        }
 
-		 if (!regarderVoisine) {
-			do {
-				Ligne = (int) (Math.random() * (this.getTailleGrille()));
-				Colonne = (int) (Math.random() * (this.getTailleGrille()));
-			} while (!casesPossibles[Ligne][Colonne]);
-		 }
+        // Si aucune cible voisine n'est disponible, choisir parmi toutes les cases restantes.
+        if (candidates.isEmpty()) {
+            for (int ligne = 0; ligne < casesPossibles.length; ligne++) {
+                for (int colonne = 0; colonne < casesPossibles.length; colonne++) {
+                    if (casesPossibles[ligne][colonne]) {
+                        candidates.add(new Coordonnee(ligne, colonne));
+                    }
+                }
+            }
+        }
 
-		casesPossibles[Ligne][Colonne] = false;
-		Coordonnee coordonneeAttaquee = new Coordonnee(Ligne, Colonne);
-		return coordonneeAttaquee;
-	}
+        if (candidates.isEmpty()) {
+            throw new IllegalStateException("Toutes les cases de la grille ont déjà été ciblées.");
+        }
 
-	@Override
-	protected void retourAttaque(Coordonnee c, int etat) {
-		String resultat = "";
+        Coordonnee choix = candidates.get(random.nextInt(candidates.size()));
+        casesPossibles[choix.getLigne()][choix.getColonne()] = false;
+        return choix;
+    }
 
-		if (etat == Joueur.TOUCHE) {
-			resultat = "Vous avez touch� un navire ";
-			regarderVoisine = true;
-			derniereCaseTouchee = c;
-		} else if (etat == Joueur.COULE) {
-			resultat = "Vous avez coul� un navire ";
-			regarderVoisine = false;
-			setVoisineFalse(c);
-		} else if (etat == Joueur.A_L_EAU) {
-			resultat = "Dommage, c'est a l'eau";
-		} else if (etat == Joueur.GAMEOVER) {
-			resultat = "Vous avez gagn� \\n ***tin tin tin tin tin tin tiinnnnnnn***";
-			System.out.println("Attaque en " + c + ": " + resultat);
-		}
+    private void ajouterSiDisponible(List<Coordonnee> candidates, int ligne, int colonne) {
+        if (ligne >= 0 && ligne < casesPossibles.length
+                && colonne >= 0 && colonne < casesPossibles.length
+                && casesPossibles[ligne][colonne]) {
+            Coordonnee candidate = new Coordonnee(ligne, colonne);
+            if (!candidates.contains(candidate)) {
+                candidates.add(candidate);
+            }
+        }
+    }
 
-		//System.out.println("Attaque en " + c + ": " + resultat);
+    @Override
+    protected void retourAttaque(Coordonnee c, int etat) {
+        switch (etat) {
+            case Joueur.TOUCHE:
+                ajouterToucheEnCours(c);
+                System.out.println("Attaque en " + c + " : vous avez touché un navire.");
+                break;
+            case Joueur.COULE:
+                ajouterToucheEnCours(c);
+                marquerNavireCoule(c);
+                System.out.println("Attaque en " + c + " : vous avez coulé un navire.");
+                break;
+            case Joueur.A_L_EAU:
+                System.out.println("Attaque en " + c + " : à l'eau.");
+                break;
+            case Joueur.GAMEOVER:
+                System.out.println("Attaque en " + c + " : GAME OVER, vous avez gagné.");
+                break;
+            default:
+                System.out.println("État d'attaque inconnu.");
+                break;
+        }
+    }
 
-	}
+    private void ajouterToucheEnCours(Coordonnee c) {
+        if (!touchesEnCours.contains(c)) {
+            touchesEnCours.add(c);
+        }
+    }
 
-	@Override
-	protected void retourDefense(Coordonnee c, int etat) {
-		String resultat = "";
+    private void marquerNavireCoule(Coordonnee derniereCase) {
+        // Les navires ne peuvent pas être adjacents : les cases touchées
+        // connectées orthogonalement appartiennent donc au même navire.
+        List<Coordonnee> navireCoule = new ArrayList<>();
+        List<Coordonnee> aExplorer = new ArrayList<>();
+        aExplorer.add(derniereCase);
 
-		if (etat == Joueur.TOUCHE) {
-			resultat = "Le navire a �t� touch�";
-		} else if (etat == Joueur.COULE) {
-			resultat = "Le navire a coul�";
-		} else if (etat == Joueur.A_L_EAU) {
-			resultat = "C'est � l'eau !";
-		} else if (etat == Joueur.GAMEOVER) {
-			resultat = "Vous avez perdu \\n **** bruit de violon ***";
-			System.out.println("Attaque de l'ennemi en " + c + ": " + resultat);
-		}
+        while (!aExplorer.isEmpty()) {
+            Coordonnee actuelle = aExplorer.remove(aExplorer.size() - 1);
+            if (navireCoule.contains(actuelle)) {
+                continue;
+            }
 
-		//System.out.println("Attaque de l'ennemi en " + c + ": " + resultat);
-	}
+            navireCoule.add(actuelle);
+            for (Coordonnee touche : touchesEnCours) {
+                if (!navireCoule.contains(touche) && actuelle.voisine(touche)) {
+                    aExplorer.add(touche);
+                }
+            }
+        }
 
-	private void setVoisineFalse(Coordonnee c) {
-		int ligne = c.getLigne();
-		int colonne = c.getColonne();
+        // Après avoir coulé le navire, aucune case autour de ses segments
+        // ne peut contenir un autre navire (règle de placement du jeu).
+        for (Coordonnee segment : navireCoule) {
+            int ligne = segment.getLigne();
+            int colonne = segment.getColonne();
+            desactiverCase(ligne - 1, colonne);
+            desactiverCase(ligne + 1, colonne);
+            desactiverCase(ligne, colonne - 1);
+            desactiverCase(ligne, colonne + 1);
+        }
 
-		setFalse(ligne-1,colonne);
-		setFalse(ligne,colonne+1);
-		setFalse(ligne+1,colonne);
-		setFalse(ligne,colonne-1);
-	}
+        touchesEnCours.removeAll(navireCoule);
+    }
 
-	private void setFalse(int l, int c) {
-		if (l < grille.getTaille() &&  c < grille.getTaille() && l >= 0 && c >= 0)
-			casesPossibles[l][c] = false;
-	}
+    private void desactiverCase(int ligne, int colonne) {
+        if (ligne >= 0 && ligne < casesPossibles.length
+                && colonne >= 0 && colonne < casesPossibles.length) {
+            casesPossibles[ligne][colonne] = false;
+        }
+    }
+
+    @Override
+    protected void retourDefense(Coordonnee c, int etat) {
+        switch (etat) {
+            case Joueur.TOUCHE:
+                System.out.println("Votre navire a été touché en " + c + ".");
+                break;
+            case Joueur.COULE:
+                System.out.println("Votre navire a été coulé en " + c + ".");
+                break;
+            case Joueur.A_L_EAU:
+                System.out.println("L'adversaire a tiré à l'eau en " + c + ".");
+                break;
+            case Joueur.GAMEOVER:
+                System.out.println("C'est fini, vous avez perdu.");
+                break;
+            default:
+                System.out.println("État de défense inconnu.");
+                break;
+        }
+    }
 }

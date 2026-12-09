@@ -115,6 +115,9 @@ class BatailleNavaleTest {
     @Test
     void niveau2PoursuitUnNavireTouchePuisEviteLesCasesAutourDuNavireCoule() {
         GrilleNavale grille = new GrilleNavale(6, 1);
+        assertTrue(grille.ajouteNavire(
+            new Navire(new Coordonnee("A1"), 2, false)
+        ));
         JoueurAutoNiveau2 joueur = new JoueurAutoNiveau2(grille);
 
         Coordonnee premierTir = joueur.choixAttaque();

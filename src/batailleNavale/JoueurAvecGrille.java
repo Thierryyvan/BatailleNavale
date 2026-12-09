@@ -2,23 +2,23 @@ package batailleNavale;
 
 public abstract class JoueurAvecGrille extends Joueur {
 
-    private GrilleNavale grille;
+    private final GrilleNavale grille;
 
-    private static int tailleOuErreur(GrilleNavale g) {
-        if (g == null) {
-            throw new IllegalArgumentException("Grille nulle");
+    private static int tailleOuErreur(GrilleNavale grille) {
+        if (grille == null) {
+            throw new IllegalArgumentException("La grille du joueur est obligatoire.");
         }
-        return g.getTaille();
+        return grille.getTaille();
     }
 
-    public JoueurAvecGrille(GrilleNavale g, String nom) {
-        super(tailleOuErreur(g), nom);
-        this.grille = g;
+    public JoueurAvecGrille(GrilleNavale grille, String nom) {
+        super(tailleOuErreur(grille), nom);
+        this.grille = grille;
     }
 
-    public JoueurAvecGrille(GrilleNavale g) {
-        super(tailleOuErreur(g));
-        this.grille = g;
+    public JoueurAvecGrille(GrilleNavale grille) {
+        super(tailleOuErreur(grille));
+        this.grille = grille;
     }
 
     public GrilleNavale getGrille() {
@@ -26,24 +26,16 @@ public abstract class JoueurAvecGrille extends Joueur {
     }
 
     @Override
-    public int defendre(Coordonnee c) {
-        // Un tir invalide ne doit pas être interprété comme un tir dans l'eau.
-        // La grille refuse les coordonnées nulles, hors limites ou déjà ciblées.
-        if (!grille.recoitTir(c)) {
+    public int defendre(Coordonnee coordonnee) {
+        if (!grille.recoitTir(coordonnee)) {
             throw new IllegalArgumentException(
-                "Tir invalide : coordonnée nulle, hors de la grille ou déjà ciblée"
+                "Tir invalide : coordonnée nulle, hors de la grille ou déjà ciblée."
             );
         }
 
-        if (grille.perdu()) {
-            return GAMEOVER;
-        }
-        if (grille.estCoule(c)) {
-            return COULE;
-        }
-        if (grille.estTouche(c)) {
-            return TOUCHE;
-        }
+        if (grille.perdu()) return GAMEOVER;
+        if (grille.estCoule(coordonnee)) return COULE;
+        if (grille.estTouche(coordonnee)) return TOUCHE;
         return A_L_EAU;
     }
 }

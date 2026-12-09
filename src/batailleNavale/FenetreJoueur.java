@@ -45,7 +45,7 @@ public class FenetreJoueur extends JFrame {
         });
 
         grilleTirs = new GrilleGraphique(taille);
-        grilleDefense = new GrilleNavaleGraphique(taille);
+        grilleDefense = new GrilleNavaleGraphique(taille, navires.length);
         grilleDefense.placementAuto(navires);
 
         grilleTirs.setClicActive(true);

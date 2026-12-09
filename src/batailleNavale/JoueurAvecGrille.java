@@ -8,6 +8,9 @@ public abstract class JoueurAvecGrille extends Joueur {
         if (grille == null) {
             throw new IllegalArgumentException("La grille du joueur est obligatoire.");
         }
+        if (!grille.estFlotteComplete()) {
+            throw new IllegalArgumentException("La flotte du joueur doit être entièrement placée avant la partie.");
+        }
         return grille.getTaille();
     }
 

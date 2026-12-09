@@ -88,6 +88,11 @@ public class GrilleNavale {
         return taille;
     }
 
+    /** Nombre de navires effectivement placés sur la grille. */
+    public int getNombreNavires() {
+        return nbNavires;
+    }
+
     public boolean ajouteNavire(Navire navire) {
         if (navire == null || nbNavires >= navires.length) return false;
         if (!estDansGrille(navire.getDebut()) || !estDansGrille(navire.getFin())) return false;

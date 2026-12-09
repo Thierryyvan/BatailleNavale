@@ -133,6 +133,80 @@ class BatailleNavaleTest {
             "Le niveau 2 ne doit plus viser les voisines du navire coulé.");
     }
 
+
+    @Test
+    void placementAutomatiqueRemplitTouteLaFlotte() {
+        GrilleNavale grille = new GrilleNavale(8, new int[] {3, 2, 1});
+
+        assertTrue(grille.estFlotteComplete());
+        assertEquals(3, grille.getNombreNavires());
+        assertFalse(grille.perdu());
+    }
+
+    @Test
+    void unePartieCompleteSeTermineQuandUneFlotteEstCoulee() {
+        GrilleNavale grille1 = new GrilleNavale(4, 1);
+        GrilleNavale grille2 = new GrilleNavale(4, 1);
+        assertTrue(grille1.ajouteNavire(new Navire(new Coordonnee("A1"), 1, false)));
+        assertTrue(grille2.ajouteNavire(new Navire(new Coordonnee("A1"), 1, false)));
+
+        JoueurDeterministe joueur1 = new JoueurDeterministe(grille1, "Joueur test 1");
+        JoueurDeterministe joueur2 = new JoueurDeterministe(grille2, "Joueur test 2");
+
+        joueur1.jouerAvec(joueur2);
+
+        assertFalse(grille1.perdu());
+        assertTrue(grille2.perdu());
+    }
+
+    @Test
+    void defenseRefuseUnTirHorsGrilleOuDejaEffectue() {
+        GrilleNavale grille = new GrilleNavale(4, 1);
+        assertTrue(grille.ajouteNavire(new Navire(new Coordonnee("A1"), 1, false)));
+        JoueurAuto joueur = new JoueurAuto(grille);
+
+        assertEquals(Joueur.A_L_EAU, joueur.defendre(new Coordonnee("D4")));
+        assertThrows(IllegalArgumentException.class,
+            () -> joueur.defendre(new Coordonnee("D4")));
+        assertThrows(IllegalArgumentException.class,
+            () -> joueur.defendre(new Coordonnee("E1")));
+    }
+
+    private static class JoueurDeterministe extends JoueurAvecGrille {
+        private final boolean[][] casesCiblees;
+        private int prochaineCase;
+
+        JoueurDeterministe(GrilleNavale grille, String nom) {
+            super(grille, nom);
+            this.casesCiblees = new boolean[grille.getTaille()][grille.getTaille()];
+        }
+
+        @Override
+        public Coordonnee choixAttaque() {
+            int taille = getTailleGrille();
+            while (prochaineCase < taille * taille) {
+                int index = prochaineCase++;
+                int ligne = index / taille;
+                int colonne = index % taille;
+                if (!casesCiblees[ligne][colonne]) {
+                    casesCiblees[ligne][colonne] = true;
+                    return new Coordonnee(ligne, colonne);
+                }
+            }
+            throw new IllegalStateException("Toutes les cases ont été ciblées.");
+        }
+
+        @Override
+        protected void retourAttaque(Coordonnee c, int etat) {
+            // Aucun affichage nécessaire pour ce test.
+        }
+
+        @Override
+        protected void retourDefense(Coordonnee c, int etat) {
+            // Aucun affichage nécessaire pour ce test.
+        }
+    }
+
     private void verifierAttaquesSansDoublon(JoueurAuto joueur, int taille) {
         Set<Coordonnee> attaques = new HashSet<>();
         for (int i = 0; i < taille * taille; i++) {

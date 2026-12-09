@@ -6,13 +6,11 @@ import java.util.Random;
 
 public class JoueurAutoNiveau2 extends JoueurAuto {
     private final boolean[][] casesPossibles;
-    protected final GrilleNavale grille;
     private final List<Coordonnee> touchesEnCours;
     private final Random random;
 
     public JoueurAutoNiveau2(GrilleNavale g, String nom) {
         super(g, nom);
-        this.grille = g;
         this.casesPossibles = new boolean[g.getTaille()][g.getTaille()];
         this.touchesEnCours = new ArrayList<>();
         this.random = new Random();

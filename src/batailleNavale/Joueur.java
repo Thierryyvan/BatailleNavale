@@ -10,28 +10,32 @@ public abstract class Joueur {
     private Joueur adversaire;
     private int tailleGrille;
     private String nom;
+    private boolean partieEnCours;
 
     public Joueur(int tailleGrille, String nom) {
-        if (tailleGrille <= 2) {
-            throw new IllegalArgumentException("Taille de grille incorrecte");
-        }
-        if (nom == null) {
-            throw new IllegalArgumentException("Nom absent");
+        verifierTailleGrille(tailleGrille);
+        if (nom == null || nom.trim().isEmpty()) {
+            throw new IllegalArgumentException("Le nom du joueur est obligatoire");
         }
 
         this.tailleGrille = tailleGrille;
-        this.nom = nom;
+        this.nom = nom.trim();
         this.adversaire = null;
+        this.partieEnCours = false;
     }
 
     public Joueur(int tailleGrille) {
-        if (tailleGrille <= 2) {
-            throw new IllegalArgumentException("Taille de grille incorrecte");
-        }
-
+        verifierTailleGrille(tailleGrille);
         this.tailleGrille = tailleGrille;
         this.nom = "Joueur 1";
         this.adversaire = null;
+        this.partieEnCours = false;
+    }
+
+    private static void verifierTailleGrille(int tailleGrille) {
+        if (tailleGrille < 2 || tailleGrille > 26) {
+            throw new IllegalArgumentException("La taille de grille doit être comprise entre 2 et 26");
+        }
     }
 
     public int getTailleGrille() {
@@ -47,16 +51,28 @@ public abstract class Joueur {
             throw new IllegalArgumentException("Adversaire inexistant");
         }
         if (this == j) {
-            throw new IllegalArgumentException("M�me joueur");
+            throw new IllegalArgumentException("Un joueur ne peut pas jouer contre lui-même");
         }
         if (this.tailleGrille != j.tailleGrille) {
-            throw new IllegalArgumentException("Tailles de grilles diff�rentes");
+            throw new IllegalArgumentException("Tailles de grilles différentes");
+        }
+        if (this.partieEnCours || j.partieEnCours) {
+            throw new IllegalStateException("Un des joueurs participe déjà à une partie");
         }
 
         this.adversaire = j;
         j.adversaire = this;
+        this.partieEnCours = true;
+        j.partieEnCours = true;
 
-        deroulementJeu(this, j);
+        try {
+            deroulementJeu(this, j);
+        } finally {
+            this.partieEnCours = false;
+            j.partieEnCours = false;
+            this.adversaire = null;
+            j.adversaire = null;
+        }
     }
 
     private static void deroulementJeu(Joueur j1, Joueur j2) {
@@ -65,7 +81,15 @@ public abstract class Joueur {
 
         while (true) {
             Coordonnee c = attaquant.choixAttaque();
+            if (c == null) {
+                throw new IllegalStateException("Le joueur " + attaquant.getNom()
+                    + " a proposé une coordonnée nulle");
+            }
+
             int res = defenseur.defendre(c);
+            if (res != TOUCHE && res != COULE && res != A_L_EAU && res != GAMEOVER) {
+                throw new IllegalStateException("État de défense inconnu : " + res);
+            }
 
             attaquant.retourAttaque(c, res);
             defenseur.retourDefense(c, res);
@@ -74,13 +98,11 @@ public abstract class Joueur {
                 break;
             }
 
-            // �change des r�les
             Joueur tmp = attaquant;
             attaquant = defenseur;
             defenseur = tmp;
         }
     }
-
 
     protected abstract void retourAttaque(Coordonnee c, int etat);
 

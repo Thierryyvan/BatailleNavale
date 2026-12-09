@@ -22,9 +22,61 @@ L'application propose une interface graphique avec deux grilles (attaque et déf
 
 ### Technologies
 
-- **Java** (projet Eclipse configuré avec JavaSE-14)
-- **Java Swing** et **AWT** pour l'interface graphique
-- **Programmation orientée objet** : joueurs, navires, coordonnées et grilles
+- **Java 14** (version cible de compilation).
+- **Java Swing** et **AWT** pour l'interface graphique.
+- **Maven** pour la gestion des dépendances et la construction.
+- **JUnit 5** pour les tests automatisés.
+- **JaCoCo** pour mesurer la couverture des tests.
+- **GitHub Actions** pour l'intégration continue.
+
+### Prérequis
+
+Pour lancer la version distribuée :
+- Java 14 ou une version ultérieure.
+
+Pour compiler le projet depuis les sources :
+- JDK 14 ou une version ultérieure.
+- Maven 3.6 ou une version ultérieure.
+
+Aucun IDE n'est nécessaire pour lancer le fichier JAR.
+
+### Télécharger et lancer le jeu
+
+1. Ouvrir la section [Releases](https://github.com/Thierryyvan/BatailleNavale/releases) du dépôt.
+2. Télécharger le fichier `bataille-navale-1.0.0.jar) associé à la version publiée.
+3. Ouvrir un terminal dans le dossier contenant le fichier.
+4. Exécuter :
+
+   ```bash
+   java -jar bataille-navale-1.0.0.jar
+   ```
+
+La fenêtre de configuration permet ensuite de choisir la taille de la grille, les noms et les types des joueurs.
+
+### Compiler et lancer depuis les sources
+
+Cloner le dépôt :
+
+```bash
+git clone https://github.com/Thierryyvan/BatailleNavale.git
+cd BatailleNavale
+```
+
+Construire le projet et exécuter les tests :
+
+```bash
+mvn clean verify
+```
+
+Le JAR autonome est généré dans le dossier `target`. Pour le lancer :
+
+```bash
+java -jar target/bataille-navale-1.0.0.jar
+```
+
+### Lancer avec Eclipse (facultatif)
+
+Importer le dépôt comme projet Maven existant dans Eclipse, puis exécuter la classe `batailleNavale.BatailleNavale).
 
 ### Organisation du code
 
@@ -39,28 +91,7 @@ L'application propose une interface graphique avec deux grilles (attaque et déf
 | `Navire` | Position, taille et état d'un navire. |
 | `Coordonnee` | Représentation et validation des coordonnées. |
 
-Les ressources graphiques et sonores sont placées dans le package `batailleNavale`, à côté des fichiers Java.
-
-### Prérequis
-
-- JDK 14 (version configurée dans le projet Eclipse).
-- Eclipse IDE avec le support Java.
-
-### Lancer le jeu avec Eclipse
-
-1. Cloner le dépôt :
-
-   ```bash
-   git clone https://github.com/Thierryyvan/BatailleNavale.git
-   ```
-
-2. Dans Eclipse, choisir **File → Import → Existing Projects into Workspace**.
-3. Sélectionner le dossier du dépôt cloné et importer le projet.
-4. Vérifier que le projet utilise un JDK compatible avec la configuration JavaSE-14.
-5. Ouvrir `src/batailleNavale/BatailleNavale.java`.
-6. Exécuter la méthode `main` avec **Run As → Java Application**.
-
-La fenêtre de configuration permet ensuite de choisir la taille de la grille et le type de chaque joueur avant de lancer la partie.
+Les ressources graphiques et sonores sont placées dans le package `batailleNavale), à côté des fichiers Java.
 
 ---
 
@@ -81,9 +112,45 @@ La fenêtre de configuration permet ensuite de choisir la taille de la grille et
 
 ### Tech stack
 
-- **Java** (Eclipse project configured for JavaSE-14)
-- **Java Swing** and **AWT**
-- Object-oriented design
+- **Java 14** (compilation target).
+- **Java Swing** and **AWT**.
+- **Maven** for dependency management and builds.
+- **JUnit 5** for automated tests.
+- **JaCoCo** for test coverage reports.
+- **GitHub Actions** for continuous integration.
+
+### Requirements
+
+To run the packaged application:
+- Java 14 or later.
+
+To build from source:
+- JDK 14 or later.
+- Maven 3.6 or later.
+
+No IDE is required to run the JAR.
+
+### Download and run
+
+1. Visit the repository's [Releases](https://github.com/Thierryyvan/BatailleNavale/releases) page.
+2. Download `bataille-navale-1.0.0.jar) from the published release.
+3. Open a terminal in the folder containing the downloaded file.
+4. Run:
+
+   ```bash
+   java -jar bataille-navale-1.0.0.jar
+   ```
+
+### Build from source
+
+```bash
+git clone https://github.com/Thierryyvan/BatailleNavale.git
+cd BatailleNavale
+mvn clean verify
+java -jar target/bataille-navale-1.0.0.jar
+```
+
+The standalone JAR is generated in the `target` directory.
 
 ### Project structure
 
@@ -93,11 +160,3 @@ La fenêtre de configuration permet ensuite de choisir la taille de la grille et
 - `JoueurAutoNiveau2`: medium-level computer opponent.
 - `GrilleNavale` and graphical grid classes: board and shot management.
 - `Navire` and `Coordonnee`: ship and coordinate models.
-
-### Run the project
-
-Import the cloned repository into Eclipse as an existing Java project, make sure a JDK compatible with JavaSE-14 is selected, then run `batailleNavale.BatailleNavale` as a Java Application.
-
-## Project status
-
-This repository is an academic Java project. The README documents the current implementation; build automation and automated tests can be added as future improvements.

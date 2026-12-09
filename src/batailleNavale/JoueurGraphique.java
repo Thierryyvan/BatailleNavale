@@ -1,20 +1,31 @@
 package batailleNavale;
 
-import javax.swing.JOptionPane;
 import java.awt.Color;
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
 
 public class JoueurGraphique extends JoueurAvecGrille {
 
-    private GrilleGraphique grilleTirs;
+    private final GrilleGraphique grilleTirs;
 
     public JoueurGraphique(GrilleNavaleGraphique grilleDefense, GrilleGraphique grilleTirs, String nom) {
-        super(grilleDefense, nom);
-        this.grilleTirs = grilleTirs;
+        super(verifierGrille(grilleDefense), nom);
+        this.grilleTirs = verifierGrilleTirs(grilleTirs);
     }
 
     public JoueurGraphique(GrilleNavaleGraphique grilleDefense, GrilleGraphique grilleTirs) {
-        super(grilleDefense);
-        this.grilleTirs = grilleTirs;
+        super(verifierGrille(grilleDefense));
+        this.grilleTirs = verifierGrilleTirs(grilleTirs);
+    }
+
+    private static GrilleNavaleGraphique verifierGrille(GrilleNavaleGraphique grille) {
+        if (grille == null) throw new IllegalArgumentException("La grille de d√©fense est obligatoire.");
+        return grille;
+    }
+
+    private static GrilleGraphique verifierGrilleTirs(GrilleGraphique grille) {
+        if (grille == null) throw new IllegalArgumentException("La grille de tirs est obligatoire.");
+        return grille;
     }
 
     @Override
@@ -22,38 +33,48 @@ public class JoueurGraphique extends JoueurAvecGrille {
         return grilleTirs.getCoordonneeSelectionnee();
     }
 
+    private void afficherMessage(String message) {
+        SwingUtilities.invokeLater(() ->
+            JOptionPane.showMessageDialog(grilleTirs, message, "Bataille navale", JOptionPane.INFORMATION_MESSAGE)
+        );
+    }
+
     @Override
-    protected void retourAttaque(Coordonnee c, int etat) {
-        Color couleur = (etat == A_L_EAU) ? Color.BLUE : Color.RED;   
-        grilleTirs.colorie(c, couleur);
+    protected void retourAttaque(Coordonnee coordonnee, int etat) {
+        if (coordonnee == null) return;
+
+        Color couleur = etat == A_L_EAU ? Color.BLUE : Color.RED;
+        grilleTirs.colorie(coordonnee, couleur);
 
         switch (etat) {
             case TOUCHE:
-                JOptionPane.showMessageDialog(grilleTirs, "Vous avez touchÈ un navire en " + c);
+                afficherMessage("Vous avez touch√© un navire en " + coordonnee + ".");
                 break;
             case COULE:
-                JOptionPane.showMessageDialog(grilleTirs, "Vous avez coulÈ un navire en " + c);
+                afficherMessage("Vous avez coul√© un navire en " + coordonnee + " !");
                 break;
             case GAMEOVER:
-                JOptionPane.showMessageDialog(grilleTirs, "Vous avez gagnÈ !!!");
+                afficherMessage("Vous avez gagn√© !");
                 break;
-            default: break;
+            default:
+                break;
         }
     }
 
     @Override
-    protected void retourDefense(Coordonnee c, int etat) {
+    protected void retourDefense(Coordonnee coordonnee, int etat) {
         switch (etat) {
             case TOUCHE:
-                JOptionPane.showMessageDialog(grilleTirs, "L'adversaire m'a touchÈ en " + c + "!");
+                afficherMessage("L'adversaire vous a touch√© en " + coordonnee + ".");
                 break;
             case COULE:
-                JOptionPane.showMessageDialog(grilleTirs, "L'adversaire a coulÈ un de mes navires en " + c + "!");
+                afficherMessage("L'adversaire a coul√© un de vos navires en " + coordonnee + " !");
                 break;
             case GAMEOVER:
-                JOptionPane.showMessageDialog(grilleTirs, "C'est fini, j'ai perdu.");
+                afficherMessage("La partie est termin√©e : vous avez perdu.");
                 break;
-            default: break;
+            default:
+                break;
         }
     }
 }

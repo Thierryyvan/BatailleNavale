@@ -112,6 +112,27 @@ class BatailleNavaleTest {
         verifierAttaquesSansDoublon(new JoueurAutoNiveau2(grille), 4);
     }
 
+    @Test
+    void niveau2PoursuitUnNavireTouchePuisEviteLesCasesAutourDuNavireCoule() {
+        GrilleNavale grille = new GrilleNavale(6, 1);
+        JoueurAutoNiveau2 joueur = new JoueurAutoNiveau2(grille);
+
+        Coordonnee premierTir = joueur.choixAttaque();
+        joueur.retourAttaque(premierTir, Joueur.TOUCHE);
+
+        Coordonnee tirDePoursuite = joueur.choixAttaque();
+        assertTrue(premierTir.voisine(tirDePoursuite),
+            "Après avoir touché, le niveau 2 doit viser une case voisine.");
+
+        joueur.retourAttaque(tirDePoursuite, Joueur.COULE);
+
+        Coordonnee tirSuivant = joueur.choixAttaque();
+        assertFalse(premierTir.voisine(tirSuivant),
+            "Le niveau 2 ne doit plus viser les voisines du navire coulé.");
+        assertFalse(tirDePoursuite.voisine(tirSuivant),
+            "Le niveau 2 ne doit plus viser les voisines du navire coulé.");
+    }
+
     private void verifierAttaquesSansDoublon(JoueurAuto joueur, int taille) {
         Set<Coordonnee> attaques = new HashSet<>();
         for (int i = 0; i < taille * taille; i++) {

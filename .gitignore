@@ -1,1 +1,28 @@
+# Java compiled files
+*.class
+
+# Build output
 /bin/
+/out/
+/target/
+
+# IDEs (keep Eclipse project configuration)
+.idea/
+.vscode/
+*.iml
+
+# Eclipse local workspace metadata (keep .project, .classpath and .settings)
+/.metadata/
+
+# Logs
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary files
+*.tmp
+*.swp
+*~

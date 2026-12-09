@@ -7,8 +7,8 @@ public class GrilleNavaleGraphique extends GrilleNavale {
     private final GrilleGraphique grille;
 
     public GrilleNavaleGraphique(int taille) {
-        super(taille, taille); // 5 navires par d�faut
-        grille = new GrilleGraphique(taille);
+        super(taille, taille);
+        this.grille = new GrilleGraphique(taille);
         grille.colorie(new Coordonnee(0, 0), new Coordonnee(taille - 1, taille - 1), BatailleNavale.BG_COLOR);
         grille.setClicActive(false);
     }
@@ -17,29 +17,37 @@ public class GrilleNavaleGraphique extends GrilleNavale {
         return grille;
     }
 
-    public void colorierTouteGrille(Color c) {
-        grille.colorie(new Coordonnee(0, 0), new Coordonnee(getTaille() - 1, getTaille() - 1), c);
+    public void colorierTouteGrille(Color couleur) {
+        if (couleur == null) throw new IllegalArgumentException("La couleur ne peut pas être nulle.");
+        grille.colorie(new Coordonnee(0, 0), new Coordonnee(getTaille() - 1, getTaille() - 1), couleur);
     }
 
     @Override
-    public boolean ajouteNavire(Navire n) {
-        if (!super.ajouteNavire(n)) return false;
+    public boolean ajouteNavire(Navire navire) {
+        if (!super.ajouteNavire(navire)) return false;
 
-        // Colorie le navire en gris clair
-        grille.colorie(n.getDebut(), n.getFin(), Color.BLACK);
+        Coordonnee debut = navire.getDebut();
+        Coordonnee fin = navire.getFin();
+        if (debut.getColonne() == fin.getColonne()) {
+            grille.setImageNavireVertical(debut, fin);
+        } else {
+            grille.setImageNavireHorizontal(debut, fin);
+        }
         return true;
     }
 
     @Override
-    public boolean recoitTir(Coordonnee c) {
-        boolean touche = super.recoitTir(c);
+    public void placementAuto(int[] taillesNavires) {
+        super.placementAuto(taillesNavires);
+        // Le placement automatique de la classe mère appelle ajouteNavire,
+        // qui met également à jour l'affichage graphique.
+    }
 
-        if (estCoule(c) || estTouche(c)) {
-            grille.colorie(c, Color.RED);
-        } else {
-            grille.colorie(c, Color.BLUE);
-        }
+    @Override
+    public boolean recoitTir(Coordonnee coordonnee) {
+        if (!super.recoitTir(coordonnee)) return false;
 
-        return touche;
+        grille.setImage(coordonnee, estTouche(coordonnee));
+        return true;
     }
 }

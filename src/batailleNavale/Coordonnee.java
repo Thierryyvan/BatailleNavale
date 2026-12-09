@@ -1,46 +1,33 @@
 package batailleNavale;
 
-public class Coordonnee implements Comparable<Coordonnee> {
+public final class Coordonnee implements Comparable<Coordonnee> {
 
-    private int ligne;   // numéro de ligne (0 à 25)
-    private int colonne; // numéro de colonne (0 à 25)
+    private final int ligne;
+    private final int colonne;
 
-    // Constructeur avec coordonnées numériques
     public Coordonnee(int ligne, int colonne) {
         if (ligne < 0 || ligne > 25 || colonne < 0 || colonne > 25) {
-            throw new IllegalArgumentException("La ligne et la colonne doivent être entre 0 et 25.");
+            throw new IllegalArgumentException("La ligne et la colonne doivent Ãªtre comprises entre 0 et 25.");
         }
         this.ligne = ligne;
         this.colonne = colonne;
     }
 
-    // Constructeur à partir d'une chaîne type "A1"
-    public Coordonnee(String s) {
-        if (s == null || s.length() < 2 || s.length() > 3) {
-            throw new IllegalArgumentException("Coordonnée invalide : format attendu [A-Z][1-26]");
+    /** Construit une coordonnÃ©e depuis un format tel que A1 ou Z26. */
+    public Coordonnee(String saisie) {
+        if (saisie == null) {
+            throw new IllegalArgumentException("La coordonnÃ©e ne peut pas Ãªtre nulle.");
         }
 
-        s = s.trim().toUpperCase();
-        char lettre = s.charAt(0);
-
-        if (lettre < 'A' || lettre > 'Z') {
-            throw new IllegalArgumentException("Colonne invalide : doit être une lettre de A à Z");
+        String valeur = saisie.trim().toUpperCase(java.util.Locale.ROOT);
+        if (!valeur.matches("[A-Z](?:[1-9]|1[0-9]|2[0-6])")) {
+            throw new IllegalArgumentException("Format attendu : lettre A-Z suivie d'un numÃ©ro entre 1 et 26 (ex. B7).");
         }
 
-        this.colonne = lettre - 'A';
-
-        try {
-            this.ligne = Integer.parseInt(s.substring(1)) - 1;
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Numéro de ligne invalide : doit être un nombre");
-        }
-
-        if (ligne < 0 || ligne > 25) {
-            throw new IllegalArgumentException("Numéro de ligne hors limites : doit être entre 1 et 26");
-        }
+        this.colonne = valeur.charAt(0) - 'A';
+        this.ligne = Integer.parseInt(valeur.substring(1)) - 1;
     }
 
-    // Getters
     public int getLigne() {
         return ligne;
     }
@@ -49,32 +36,36 @@ public class Coordonnee implements Comparable<Coordonnee> {
         return colonne;
     }
 
-    // Affichage lisible pour le joueur
     @Override
     public String toString() {
-        return "" + (char) ('A' + colonne) + (ligne + 1);
+        return String.valueOf((char) ('A' + colonne)) + (ligne + 1);
     }
 
-    // Comparaison de coordonnées
     @Override
     public boolean equals(Object obj) {
+        if (this == obj) return true;
         if (!(obj instanceof Coordonnee)) return false;
-        Coordonnee c = (Coordonnee) obj;
-        return this.ligne == c.ligne && this.colonne == c.colonne;
+        Coordonnee autre = (Coordonnee) obj;
+        return ligne == autre.ligne && colonne == autre.colonne;
     }
 
-    // Coordonnée voisine (haut/bas/gauche/droite)
-    public boolean voisine(Coordonnee c) {
-        if (c == null || this.equals(c)) return false;
-        return (this.colonne == c.colonne && (this.ligne == c.ligne + 1 || this.ligne == c.ligne - 1))
-                || (this.ligne == c.ligne && (this.colonne == c.colonne + 1 || this.colonne == c.colonne - 1));
-    }
-
-    // Ordre pour Comparable
     @Override
-    public int compareTo(Coordonnee c) {
-        int compareLigne = this.ligne - c.ligne;
-        if (compareLigne != 0) return compareLigne;
-        return this.colonne - c.colonne;
+    public int hashCode() {
+        return 31 * ligne + colonne;
+    }
+
+    public boolean voisine(Coordonnee autre) {
+        if (autre == null || equals(autre)) return false;
+        return (colonne == autre.colonne && Math.abs(ligne - autre.ligne) == 1)
+            || (ligne == autre.ligne && Math.abs(colonne - autre.colonne) == 1);
+    }
+
+    @Override
+    public int compareTo(Coordonnee autre) {
+        if (autre == null) {
+            throw new NullPointerException("La coordonnÃ©e Ã  comparer ne peut pas Ãªtre nulle.");
+        }
+        int comparaisonLigne = Integer.compare(ligne, autre.ligne);
+        return comparaisonLigne != 0 ? comparaisonLigne : Integer.compare(colonne, autre.colonne);
     }
 }

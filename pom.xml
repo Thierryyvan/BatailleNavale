@@ -13,22 +13,14 @@
         <maven.compiler.release>14</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <junit.version>5.11.4</junit.version>
+        <miglayout.version>11.4.2</miglayout.version>
     </properties>
 
     <dependencies>
         <dependency>
             <groupId>com.miglayout</groupId>
             <artifactId>miglayout-swing</artifactId>
-            <version>11.4.2</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/com.miglayout.swing_11.4.2.jar</systemPath>
-        </dependency>
-        <dependency>
-            <groupId>com.miglayout</groupId>
-            <artifactId>miglayout-core</artifactId>
-            <version>11.4.2</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/com.miglayout.core_11.4.2.jar</systemPath>
+            <version>${miglayout.version}</version>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>

@@ -1,63 +1,53 @@
 package batailleNavale;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Random;
 
 /**
- * @author Thierry
- * @author Irvin
- * @author Samir
- * @author Louis
- * @author Ziang
- * @author Aleksei
+ * Grille de bataille navale : placement des navires et suivi des tirs reçus.
  */
 public class GrilleNavale {
     private static final int MAX_TENTATIVES_PLACEMENT = 10000;
 
-    private Navire[] navires;
+    private final Navire[] navires;
     private int nbNavires;
-    private int taille;
-    private Coordonnee[] tirsRecus;
+    private final int taille;
+    private final Coordonnee[] tirsRecus;
     private int nbTirsRecus;
 
     public GrilleNavale(int taille, int[] taillesNavires) {
         verifierTailleGrille(taille);
         verifierTaillesNavires(taillesNavires, taille);
-
         this.taille = taille;
-        this.nbNavires = 0;
         this.navires = new Navire[taillesNavires.length];
-        this.nbTirsRecus = 0;
         this.tirsRecus = new Coordonnee[taille * taille];
         placementAuto(taillesNavires);
     }
 
-    public GrilleNavale(int taille, int nbNavires) {
+    /** Crée une grille disposant d'une capacité de navires à remplir ensuite. */
+    public GrilleNavale(int taille, int capaciteNavires) {
         verifierTailleGrille(taille);
-        if (nbNavires <= 0) {
-            throw new IllegalArgumentException("Il faut au moins un navire pour jouer");
+        if (capaciteNavires <= 0) {
+            throw new IllegalArgumentException("La capacité doit prévoir au moins un navire.");
         }
         this.taille = taille;
-        this.nbNavires = 0;
-        this.navires = new Navire[nbNavires];
-        this.nbTirsRecus = 0;
+        this.navires = new Navire[capaciteNavires];
         this.tirsRecus = new Coordonnee[taille * taille];
     }
 
     private static void verifierTailleGrille(int taille) {
         if (taille < 2 || taille > 26) {
-            throw new IllegalArgumentException("La taille de la grille doit être comprise entre 2 et 26");
+            throw new IllegalArgumentException("La taille de la grille doit être comprise entre 2 et 26.");
         }
     }
 
     private static void verifierTaillesNavires(int[] taillesNavires, int tailleGrille) {
         if (taillesNavires == null || taillesNavires.length == 0) {
-            throw new IllegalArgumentException("La flotte doit contenir au moins un navire");
+            throw new IllegalArgumentException("La flotte doit contenir au moins un navire.");
         }
         for (int tailleNavire : taillesNavires) {
             if (tailleNavire < 1 || tailleNavire > tailleGrille) {
                 throw new IllegalArgumentException(
-                    "Chaque navire doit avoir une taille comprise entre 1 et " + tailleGrille
+                    "Chaque navire doit mesurer entre 1 et " + tailleGrille + " cases."
                 );
             }
         }
@@ -65,141 +55,140 @@ public class GrilleNavale {
 
     @Override
     public String toString() {
-        StringBuilder sb = new StringBuilder();
-        sb.append("  ");
-        for (int i = 0; i < taille; i++) {
-            sb.append(" ").append((char) ('A' + i)).append(" ");
+        StringBuilder affichage = new StringBuilder("   ");
+        for (int colonne = 0; colonne < taille; colonne++) {
+            affichage.append(' ').append((char) ('A' + colonne)).append(' ');
         }
-        for (int i = 0; i < taille; i++) {
-            sb.append("\n");
-            if (i < 9) sb.append(" ");
-            sb.append(i + 1);
-            for (int j = 0; j < taille; j++) {
-                Coordonnee c = new Coordonnee(i, j);
-                boolean tirRecu = estDansTirsRecus(c);
-                boolean occupe = false;
+
+        for (int ligne = 0; ligne < taille; ligne++) {
+            affichage.append('\n');
+            if (ligne + 1 < 10) affichage.append(' ');
+            affichage.append(ligne + 1).append(' ');
+            for (int colonne = 0; colonne < taille; colonne++) {
+                Coordonnee coordonnee = new Coordonnee(ligne, colonne);
+                boolean navirePresent = false;
                 boolean touche = false;
-                for (int n = 0; n < nbNavires; n++) {
-                    if (navires[n].contient(c)) {
-                        occupe = true;
-                        touche = navires[n].estTouche(c);
+                for (int i = 0; i < nbNavires; i++) {
+                    if (navires[i].contient(coordonnee)) {
+                        navirePresent = true;
+                        touche = navires[i].estTouche(coordonnee);
                         break;
                     }
                 }
                 char symbole = '.';
-                if (tirRecu) symbole = touche ? 'X' : 'O';
-                else if (occupe) symbole = '#';
-                sb.append(" ").append(symbole).append(" ");
+                if (estDansTirsRecus(coordonnee)) symbole = touche ? 'X' : 'O';
+                else if (navirePresent) symbole = '#';
+                affichage.append(' ').append(symbole).append(' ');
             }
         }
-        return sb.toString();
+        return affichage.toString();
     }
 
     public int getTaille() {
         return taille;
     }
 
-    public boolean ajouteNavire(Navire n) {
-        if (n == null || nbNavires >= navires.length) return false;
-        if (!estDansGrille(n.getDebut()) || !estDansGrille(n.getFin())) return false;
+    public boolean ajouteNavire(Navire navire) {
+        if (navire == null || nbNavires >= navires.length) return false;
+        if (!estDansGrille(navire.getDebut()) || !estDansGrille(navire.getFin())) return false;
         for (int i = 0; i < nbNavires; i++) {
-            if (n.touche(navires[i]) || n.chevauche(navires[i])) return false;
+            if (navire.touche(navires[i])) return false;
         }
-        navires[nbNavires++] = n;
+        navires[nbNavires++] = navire;
         return true;
     }
 
+    /**
+     * Place une flotte sans conserver de placement partiel en cas d'échec.
+     */
     public void placementAuto(int[] taillesNavires) {
         verifierTaillesNavires(taillesNavires, taille);
         if (nbNavires + taillesNavires.length > navires.length) {
-            throw new IllegalArgumentException("La flotte dépasse le nombre d'emplacements disponibles");
+            throw new IllegalArgumentException("La flotte dépasse la capacité disponible.");
         }
 
-        java.util.Random rand = new java.util.Random();
-        for (int tailleNavire : taillesNavires) {
-            boolean place = false;
-            int tentatives = 0;
-            while (!place && tentatives < MAX_TENTATIVES_PLACEMENT) {
-                place = ajouteNavire(randomNavire(tailleNavire, rand));
-                tentatives++;
+        int nombreInitial = nbNavires;
+        Random aleatoire = new Random();
+        try {
+            for (int longueur : taillesNavires) {
+                boolean place = false;
+                for (int tentative = 0; tentative < MAX_TENTATIVES_PLACEMENT && !place; tentative++) {
+                    place = ajouteNavire(creerNavireAleatoire(longueur, aleatoire));
+                }
+                if (!place) {
+                    throw new IllegalStateException(
+                        "Placement impossible après " + MAX_TENTATIVES_PLACEMENT
+                        + " tentatives. Réduisez la flotte ou augmentez la grille."
+                    );
+                }
             }
-            if (!place) {
-                throw new IllegalStateException(
-                    "Placement impossible après " + MAX_TENTATIVES_PLACEMENT
-                    + " tentatives. Vérifiez la taille de la grille et la composition de la flotte."
-                );
+        } catch (RuntimeException erreur) {
+            while (nbNavires > nombreInitial) {
+                navires[--nbNavires] = null;
             }
+            throw erreur;
         }
     }
 
-    private Navire randomNavire(int tailleNavire, java.util.Random rand) {
-        boolean estVertical = rand.nextBoolean();
-        int ligne;
-        int colonne;
-        if (estVertical) {
-            ligne = rand.nextInt(taille - tailleNavire + 1);
-            colonne = rand.nextInt(taille);
-        } else {
-            ligne = rand.nextInt(taille);
-            colonne = rand.nextInt(taille - tailleNavire + 1);
-        }
-        return new Navire(new Coordonnee(ligne, colonne), tailleNavire, estVertical);
+    private Navire creerNavireAleatoire(int longueur, Random aleatoire) {
+        boolean vertical = aleatoire.nextBoolean();
+        int ligne = vertical ? aleatoire.nextInt(taille - longueur + 1) : aleatoire.nextInt(taille);
+        int colonne = vertical ? aleatoire.nextInt(taille) : aleatoire.nextInt(taille - longueur + 1);
+        return new Navire(new Coordonnee(ligne, colonne), longueur, vertical);
     }
 
-    private boolean estDansGrille(Coordonnee c) {
-        return c != null && c.getLigne() >= 0 && c.getLigne() < taille
-            && c.getColonne() >= 0 && c.getColonne() < taille;
+    private boolean estDansGrille(Coordonnee coordonnee) {
+        return coordonnee != null && coordonnee.getLigne() < taille && coordonnee.getColonne() < taille;
     }
 
-    private boolean estDansTirsRecus(Coordonnee c) {
-        if (c == null) return false;
+    private boolean estDansTirsRecus(Coordonnee coordonnee) {
+        if (coordonnee == null) return false;
         for (int i = 0; i < nbTirsRecus; i++) {
-            if (tirsRecus[i].equals(c)) return true;
+            if (tirsRecus[i].equals(coordonnee)) return true;
         }
         return false;
     }
 
-    /** Indique si une coordonnée a déjà été ciblée sur cette grille. */
-    public boolean estTirRecu(Coordonnee c) {
-        return estDansTirsRecus(c);
+    public boolean estTirRecu(Coordonnee coordonnee) {
+        return estDansTirsRecus(coordonnee);
     }
 
-    private boolean ajouteDansTirsRecus(Coordonnee c) {
-        if (!estDansGrille(c) || estDansTirsRecus(c) || nbTirsRecus >= tirsRecus.length) return false;
-        tirsRecus[nbTirsRecus++] = c;
-        return true;
-    }
+    public boolean recoitTir(Coordonnee coordonnee) {
+        if (!estDansGrille(coordonnee) || estDansTirsRecus(coordonnee)
+                || nbTirsRecus >= tirsRecus.length) return false;
 
-    public boolean recoitTir(Coordonnee c) {
-        if (!ajouteDansTirsRecus(c)) return false;
+        tirsRecus[nbTirsRecus++] = coordonnee;
         for (int i = 0; i < nbNavires; i++) {
-            if (navires[i].contient(c)) {
-                navires[i].recoitTir(c);
+            if (navires[i].contient(coordonnee)) {
+                navires[i].recoitTir(coordonnee);
                 break;
             }
         }
         return true;
     }
 
-    public boolean estTouche(Coordonnee c) {
+    public boolean estTouche(Coordonnee coordonnee) {
+        if (coordonnee == null) return false;
         for (int i = 0; i < nbNavires; i++) {
-            if (navires[i].contient(c) && navires[i].estTouche(c)) return true;
+            if (navires[i].contient(coordonnee) && navires[i].estTouche(coordonnee)) return true;
         }
         return false;
     }
 
-    public boolean estALEau(Coordonnee c) {
-        return estDansTirsRecus(c) && !estTouche(c);
+    public boolean estALEau(Coordonnee coordonnee) {
+        return estDansTirsRecus(coordonnee) && !estTouche(coordonnee);
     }
 
-    public boolean estCoule(Coordonnee c) {
+    public boolean estCoule(Coordonnee coordonnee) {
+        if (coordonnee == null) return false;
         for (int i = 0; i < nbNavires; i++) {
-            if (navires[i].contient(c) && navires[i].estCoule()) return true;
+            if (navires[i].contient(coordonnee) && navires[i].estCoule()) return true;
         }
         return false;
     }
 
     public boolean perdu() {
+        if (nbNavires == 0) return false;
         for (int i = 0; i < nbNavires; i++) {
             if (!navires[i].estCoule()) return false;
         }

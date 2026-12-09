@@ -1,0 +1,126 @@
+package batailleNavale;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.HashSet;
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+
+class BatailleNavaleTest {
+
+    @Test
+    void coordonneeParseEtCompareCorrectement() {
+        Coordonnee a1 = new Coordonnee(" a1 ");
+        Coordonnee autreA1 = new Coordonnee(0, 0);
+
+        assertEquals(autreA1, a1);
+        assertEquals(a1.hashCode(), autreA1.hashCode());
+        assertEquals("A1", a1.toString());
+        assertTrue(new HashSet<Coordonnee>().add(a1));
+        assertFalse(new HashSet<Coordonnee>() {{
+            add(a1);
+        }}.contains(new Coordonnee("B1")));
+    }
+
+    @Test
+    void coordonneeRefuseLesValeursInvalides() {
+        assertThrows(IllegalArgumentException.class, () -> new Coordonnee((String) null));
+        assertThrows(IllegalArgumentException.class, () -> new Coordonnee("A0"));
+        assertThrows(IllegalArgumentException.class, () -> new Coordonnee("A27"));
+        assertThrows(IllegalArgumentException.class, () -> new Coordonnee("AA1"));
+        assertThrows(IllegalArgumentException.class, () -> new Coordonnee(26, 0));
+    }
+
+    @Test
+    void navireAccepteSesCasesEtNeComptePasDeuxFoisLeMemeTir() {
+        Navire navire = new Navire(new Coordonnee("B2"), 3, false);
+
+        assertTrue(navire.contient(new Coordonnee("B2")));
+        assertTrue(navire.contient(new Coordonnee("D2")));
+        assertFalse(navire.contient(new Coordonnee("E2")));
+
+        assertTrue(navire.recoitTir(new Coordonnee("B2")));
+        assertTrue(navire.recoitTir(new Coordonnee("B2")));
+        assertEquals(1, navire.getPartiesTouchees().length);
+        assertFalse(navire.estCoule());
+    }
+
+    @Test
+    void navireCouleQuandToutesSesCasesSontTouchees() {
+        Navire navire = new Navire(new Coordonnee("A1"), 2, true);
+
+        navire.recoitTir(new Coordonnee("A1"));
+        assertFalse(navire.estCoule());
+
+        navire.recoitTir(new Coordonnee("A2"));
+        assertTrue(navire.estCoule());
+    }
+
+    @Test
+    void navireRefuseUnPlacementHorsLimites() {
+        assertThrows(IllegalArgumentException.class,
+            () -> new Navire(new Coordonnee("Z26"), 2, true));
+        assertThrows(IllegalArgumentException.class,
+            () -> new Navire(null, 2, false));
+        assertThrows(IllegalArgumentException.class,
+            () -> new Navire(new Coordonnee("A1"), 0, false));
+    }
+
+    @Test
+    void grilleRefuseChevauchementEtAdjacenceOrthogonale() {
+        GrilleNavale grille = new GrilleNavale(6, 3);
+
+        assertTrue(grille.ajouteNavire(new Navire(new Coordonnee("A1"), 2, false)));
+        assertFalse(grille.ajouteNavire(new Navire(new Coordonnee("B1"), 2, true)));
+        assertFalse(grille.ajouteNavire(new Navire(new Coordonnee("C1"), 2, false)));
+        assertTrue(grille.ajouteNavire(new Navire(new Coordonnee("F6"), 1, false)));
+    }
+
+    @Test
+    void grilleSuitLesTirsEtRefuseLesDoublons() {
+        GrilleNavale grille = new GrilleNavale(5, 1);
+        assertTrue(grille.ajouteNavire(new Navire(new Coordonnee("A1"), 2, false)));
+
+        assertTrue(grille.recoitTir(new Coordonnee("A1")));
+        assertTrue(grille.estTouche(new Coordonnee("A1")));
+        assertFalse(grille.recoitTir(new Coordonnee("A1")));
+        assertTrue(grille.recoitTir(new Coordonnee("E5")));
+        assertTrue(grille.estALEau(new Coordonnee("E5")));
+        assertFalse(grille.recoitTir(new Coordonnee("F5")));
+    }
+
+    @Test
+    void grilleEstPerdueUniquementQuandTousLesNaviresSontCoules() {
+        GrilleNavale grille = new GrilleNavale(5, 1);
+        assertTrue(grille.ajouteNavire(new Navire(new Coordonnee("A1"), 2, false)));
+
+        assertFalse(grille.perdu());
+        grille.recoitTir(new Coordonnee("A1"));
+        assertFalse(grille.perdu());
+        grille.recoitTir(new Coordonnee("B1"));
+        assertTrue(grille.perdu());
+    }
+
+    @Test
+    void chaqueNiveauDIAttaqueChaqueCaseAuPlusUneFois() {
+        GrilleNavale grille = new GrilleNavale(4, 1);
+        assertTrue(grille.ajouteNavire(new Navire(new Coordonnee("A1"), 1, false)));
+
+        verifierAttaquesSansDoublon(new JoueurAuto(grille), 4);
+        verifierAttaquesSansDoublon(new JoueurAutoNiveau1(grille), 4);
+        verifierAttaquesSansDoublon(new JoueurAutoNiveau2(grille), 4);
+    }
+
+    private void verifierAttaquesSansDoublon(JoueurAuto joueur, int taille) {
+        Set<Coordonnee> attaques = new HashSet<>();
+        for (int i = 0; i < taille * taille; i++) {
+            Coordonnee attaque = joueur.choixAttaque();
+            assertNotNull(attaque);
+            assertTrue(attaque.getLigne() >= 0 && attaque.getLigne() < taille);
+            assertTrue(attaque.getColonne() >= 0 && attaque.getColonne() < taille);
+            assertTrue(attaques.add(attaque), "L'IA a proposé une case déjà ciblée : " + attaque);
+        }
+        assertThrows(IllegalStateException.class, joueur::choixAttaque);
+    }
+}

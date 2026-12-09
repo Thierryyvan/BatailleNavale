@@ -35,7 +35,14 @@ public class FenetreJoueur extends JFrame {
         }
 
         setTitle("Centre naval de " + nom.trim());
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowClosing(java.awt.event.WindowEvent evenement) {
+                grilleTirs.annulerSelection();
+                dispose();
+            }
+        });
 
         grilleTirs = new GrilleGraphique(taille);
         grilleDefense = new GrilleNavaleGraphique(taille);

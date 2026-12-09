@@ -93,6 +93,11 @@ public class GrilleNavale {
         return nbNavires;
     }
 
+    /** Indique si tous les emplacements de la flotte ont été remplis. */
+    public boolean estFlotteComplete() {
+        return nbNavires == navires.length;
+    }
+
     public boolean ajouteNavire(Navire navire) {
         if (navire == null || nbNavires >= navires.length) return false;
         if (!estDansGrille(navire.getDebut()) || !estDansGrille(navire.getFin())) return false;

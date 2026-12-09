@@ -7,7 +7,11 @@ public class GrilleNavaleGraphique extends GrilleNavale {
     private final GrilleGraphique grille;
 
     public GrilleNavaleGraphique(int taille) {
-        super(taille, taille);
+        this(taille, taille);
+    }
+
+    public GrilleNavaleGraphique(int taille, int capaciteNavires) {
+        super(taille, capaciteNavires);
         this.grille = new GrilleGraphique(taille);
         grille.colorie(new Coordonnee(0, 0), new Coordonnee(taille - 1, taille - 1), BatailleNavale.BG_COLOR);
         grille.setClicActive(false);

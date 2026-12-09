@@ -202,6 +202,16 @@ public class GrilleGraphique extends JPanel implements ActionListener {
         });
     }
 
+    /**
+     * Annule une sélection en attente, notamment lorsque la fenêtre est fermée.
+     * Réveille le thread de jeu afin qu'il puisse terminer proprement.
+     */
+    public synchronized void annulerSelection() {
+        selectionAnnulee = true;
+        coordonneeSelectionnee = null;
+        notifyAll();
+    }
+
     @Override
     public void actionPerformed(ActionEvent evenement) {
         if (!(evenement.getSource() instanceof JButtonCoordonnee)) return;
@@ -230,6 +240,9 @@ public class GrilleGraphique extends JPanel implements ActionListener {
                 Thread.currentThread().interrupt();
                 throw new IllegalStateException("Attente de sélection interrompue.", e);
             }
+        }
+        if (selectionAnnulee) {
+            throw new IllegalStateException("La fenêtre de jeu a été fermée.");
         }
         Coordonnee selection = coordonneeSelectionnee;
         coordonneeSelectionnee = null;

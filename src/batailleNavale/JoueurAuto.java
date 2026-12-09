@@ -1,57 +1,92 @@
 package batailleNavale;
 
+import java.util.Random;
+
 public class JoueurAuto extends JoueurAvecGrille {
 
-	public JoueurAuto(GrilleNavale g, String nom) {
-		super(g, nom);
-	}
+    private final boolean[][] casesCiblees;
+    private final Random random;
 
-	public JoueurAuto(GrilleNavale g) {
-		super(g);
+    public JoueurAuto(GrilleNavale g, String nom) {
+        super(g, nom);
+        this.casesCiblees = new boolean[g.getTaille()][g.getTaille()];
+        this.random = new Random();
+    }
 
-	}
+    public JoueurAuto(GrilleNavale g) {
+        this(g, "Joueur automatique");
+    }
 
-	@Override
-	protected void retourAttaque(Coordonnee c, int etat) {
-		String resultat = "";
+    @Override
+    protected void retourAttaque(Coordonnee c, int etat) {
+        String resultat;
 
-		if (etat == Joueur.TOUCHE) {
-			resultat = "Vous avez touch� un navire ";
-		} else if (etat == Joueur.COULE) {
-			resultat = "Vous avez coul� un navire ";
-		} else if (etat == Joueur.A_L_EAU) {
-			resultat = "Dommage, c'est a l'eau";
-		} else if (etat == Joueur.GAMEOVER) {
-			resultat = "Vous avez gagn� \\n ***tin tin tin tin tin tin tiinnnnnnn***";
-		}
+        switch (etat) {
+            case TOUCHE:
+                resultat = "Vous avez touché un navire.";
+                break;
+            case COULE:
+                resultat = "Vous avez coulé un navire.";
+                break;
+            case A_L_EAU:
+                resultat = "À l'eau.";
+                break;
+            case GAMEOVER:
+                resultat = "Vous avez gagné !";
+                break;
+            default:
+                resultat = "Résultat inconnu.";
+                break;
+        }
 
-		System.out.println("Attaque en " + c + ": " + resultat);
+        System.out.println("Attaque en " + c + " : " + resultat);
+    }
 
-	}
+    @Override
+    protected void retourDefense(Coordonnee c, int etat) {
+        String resultat;
 
-	@Override
-	protected void retourDefense(Coordonnee c, int etat) {
-		String resultat = "";
+        switch (etat) {
+            case TOUCHE:
+                resultat = "Votre navire a été touché.";
+                break;
+            case COULE:
+                resultat = "Votre navire a été coulé.";
+                break;
+            case A_L_EAU:
+                resultat = "L'adversaire a tiré à l'eau.";
+                break;
+            case GAMEOVER:
+                resultat = "Vous avez perdu.";
+                break;
+            default:
+                resultat = "Résultat inconnu.";
+                break;
+        }
 
-		if (etat == Joueur.TOUCHE) {
-			resultat = "Le navire a �t� touch�";
-		} else if (etat == Joueur.COULE) {
-			resultat = "Le navire a coul�";
-		} else if (etat == Joueur.A_L_EAU) {
-			resultat = "C'est � l'eau !";
-		} else if (etat == Joueur.GAMEOVER) {
-			resultat = "Vous avez perdu \\n **** bruit de violon ***";
-		}
+        System.out.println("Attaque ennemie en " + c + " : " + resultat);
+    }
 
-		System.out.println("Attaque de l'ennemi en " + c + ": " + resultat);
-	}
+    @Override
+    public Coordonnee choixAttaque() {
+        int taille = getTailleGrille();
+        int nombreCases = taille * taille;
+        int depart = random.nextInt(nombreCases);
 
-	@Override
-	public Coordonnee choixAttaque() {
-		Coordonnee coordonneeAttaquee;
-		int randomLigne = (int) (Math.random() * (this.getTailleGrille()));
-		int randomColonne = (int) (Math.random() * (this.getTailleGrille()));
-		coordonneeAttaquee = new Coordonnee(randomLigne, randomColonne);
-		return coordonneeAttaquee;
-	}
-}	
+        // Parcours borné de toute la grille à partir d'une position aléatoire.
+        for (int decalage = 0; decalage < nombreCases; decalage++) {
+            int index = (depart + decalage) % nombreCases;
+            int ligne = index / taille;
+            int colonne = index % taille;
+
+            if (!casesCiblees[ligne][colonne]) {
+                casesCiblees[ligne][colonne] = true;
+                return new Coordonnee(ligne, colonne);
+            }
+        }
+
+        throw new IllegalStateException(
+            "Toutes les cases de la grille adverse ont déjà été ciblées."
+        );
+    }
+}

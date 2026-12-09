@@ -2,6 +2,8 @@ package batailleNavale;
 
 public abstract class Joueur {
 
+    private static final Object VERROU_PARTIES = new Object();
+
     public static final int TOUCHE = 1;
     public static final int COULE = 2;
     public static final int A_L_EAU = 3;
@@ -56,22 +58,26 @@ public abstract class Joueur {
         if (this.tailleGrille != j.tailleGrille) {
             throw new IllegalArgumentException("Tailles de grilles différentes");
         }
-        if (this.partieEnCours || j.partieEnCours) {
-            throw new IllegalStateException("Un des joueurs participe déjà à une partie");
-        }
+        synchronized (VERROU_PARTIES) {
+            if (this.partieEnCours || j.partieEnCours) {
+                throw new IllegalStateException("Un des joueurs participe déjà à une partie.");
+            }
 
-        this.adversaire = j;
-        j.adversaire = this;
-        this.partieEnCours = true;
-        j.partieEnCours = true;
+            this.adversaire = j;
+            j.adversaire = this;
+            this.partieEnCours = true;
+            j.partieEnCours = true;
+        }
 
         try {
             deroulementJeu(this, j);
         } finally {
-            this.partieEnCours = false;
-            j.partieEnCours = false;
-            this.adversaire = null;
-            j.adversaire = null;
+            synchronized (VERROU_PARTIES) {
+                this.partieEnCours = false;
+                j.partieEnCours = false;
+                this.adversaire = null;
+                j.adversaire = null;
+            }
         }
     }
 

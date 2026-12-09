@@ -45,6 +45,7 @@ public class GrilleGraphique extends JPanel implements ActionListener {
     private final boolean[][] casesSelectionnees;
     private final int taille;
     private Coordonnee coordonneeSelectionnee;
+    private boolean selectionAnnulee;
     private final Map<String, ImageIcon> icones = new HashMap<>();
 
     public GrilleGraphique(int taille) {
@@ -219,9 +220,10 @@ public class GrilleGraphique extends JPanel implements ActionListener {
         if (SwingUtilities.isEventDispatchThread()) {
             throw new IllegalStateException("La sélection doit être attendue depuis un thread de jeu, pas l'EDT Swing.");
         }
+        if (selectionAnnulee) throw new IllegalStateException("La fenêtre de jeu a été fermée.");
         coordonneeSelectionnee = null;
         setClicActive(true);
-        while (coordonneeSelectionnee == null) {
+        while (coordonneeSelectionnee == null && !selectionAnnulee) {
             try {
                 wait();
             } catch (InterruptedException e) {
